@@ -1,4 +1,4 @@
-// Filters every Vercel Web Analytics event before it is sent.
+// Filters every Vercel Web Analytics and Speed Insights event before it is sent.
 // Admin pages are the site owner's own visits, so they're dropped.
 // Stripe's checkout session id is removed from the URL so it never
 // leaves the browser for the analytics store.

@@ -8,7 +8,7 @@ import {
 } from "react-router";
 import { BlogProvider } from "./context/BlogContext";
 import ClientToaster from "./components/ClientToaster";
-import VercelAnalytics from "./components/VercelAnalytics";
+import VercelInsights from "./components/VercelInsights";
 import "./index.css";
 import "./App.css";
 
@@ -47,7 +47,7 @@ export default function Root() {
         <BlogProvider>
             <ClientToaster />
             <Outlet />
-            <VercelAnalytics />
+            <VercelInsights />
         </BlogProvider>
     );
 }
