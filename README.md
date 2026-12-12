@@ -91,7 +91,9 @@ npm run dev
 ```bash
 npm run build
 ```
-This generates static HTML files in `build/client/`. To preview the build locally:
+This generates static HTML files in `build/client/`, including one page per blog post and `sitemap.xml`, both read from the `posts` table. The build needs `POSTGRES_URL` and fails without it. Posts published after a deploy still load through the SPA fallback, but they only get a pre-rendered page and a sitemap entry on the next build.
+
+To preview the build locally:
 ```bash
 npm run preview
 ```

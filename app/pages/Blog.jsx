@@ -1,11 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 import { useBlog } from '../context/BlogContext';
 import SEO from '../components/SEO';
 import { ArrowRight } from 'lucide-react';
+import { formatPostDate } from '../lib/site';
+import { getAllPosts } from '../lib/posts.server';
+
+// Runs at build time so the pre-rendered /blog page lists every post with a
+// crawlable link. The live list from the API replaces it after load.
+export async function loader() {
+    const posts = await getAllPosts();
+    return {
+        posts: posts.map(({ id, slug, title, excerpt, category, created_at }) => ({
+            id, slug, title, excerpt, category, created_at,
+        })),
+    };
+}
 
 const Blog = () => {
-    const { posts } = useBlog();
+    const { posts: livePosts, loading, error } = useBlog();
+    const { posts: builtPosts } = useLoaderData();
+    const posts = loading || error ? builtPosts : livePosts;
     const [selectedCategory, setSelectedCategory] = React.useState('All');
 
     // Get unique categories
@@ -52,7 +67,7 @@ const Blog = () => {
                                 </Link>
                             </h2>
                             <p className="text-sm text-text-muted mb-2">
-                                {new Date(post.created_at).toLocaleDateString()}
+                                <time dateTime={post.created_at}>{formatPostDate(post.created_at)}</time>
                                 {post.category && (
                                     <>
                                         <span className="mx-2">•</span>

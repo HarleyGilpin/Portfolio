@@ -14,6 +14,9 @@ export default [
         route("faq", "./pages/FAQ.jsx"),
     ]),
 
+    // Generated at build time from the posts table
+    route("sitemap.xml", "./routes/sitemap.js"),
+
     // Standalone pages (no shared Layout)
     route("admin/login", "./pages/Admin/Login.jsx"),
     route("checkout", "./pages/Checkout.jsx"),
