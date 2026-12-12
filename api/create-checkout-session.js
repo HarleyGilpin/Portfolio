@@ -3,6 +3,7 @@ import { sql } from '@vercel/postgres';
 import Stripe from 'stripe';
 import { rateLimit } from './_utils/rate-limit.js';
 import { validateOrigin } from './_utils/csrf.js';
+import { rejectBots } from './_utils/botid.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -73,6 +74,11 @@ export default async function handler(req, res) {
     const rl = await rateLimit(req, { maxRequests: 10, windowMs: 60_000, keyPrefix: 'checkout' });
     if (rl.limited) {
         return res.status(429).json(rl.body);
+    }
+
+    const bot = await rejectBots(req);
+    if (bot.blocked) {
+        return res.status(bot.status).json(bot.body);
     }
 
     try {

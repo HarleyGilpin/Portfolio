@@ -1,5 +1,6 @@
 import { rateLimit, getClientIp } from './_utils/rate-limit.js';
 import { validateOrigin } from './_utils/csrf.js';
+import { rejectBots } from './_utils/botid.js';
 import { verifyTurnstile } from './_utils/turnstile.js';
 
 const EMAILJS_SEND_URL = 'https://api.emailjs.com/api/v1.0/email/send';
@@ -54,6 +55,11 @@ export default async function handler(req, res) {
     const rl = await rateLimit(req, { maxRequests: 5, windowMs: 10 * 60_000, keyPrefix: 'contact' });
     if (rl.limited) {
         return res.status(429).json(rl.body);
+    }
+
+    const bot = await rejectBots(req);
+    if (bot.blocked) {
+        return res.status(bot.status).json(bot.body);
     }
 
     const { fields, error } = validateFields(req.body);
