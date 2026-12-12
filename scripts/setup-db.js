@@ -62,15 +62,15 @@ async function setup() {
     `;
     console.log('Table "sessions" created successfully.');
 
-    console.log('Creating rate_limits table...');
+    console.log('Creating api_rate_limits table...');
     await sql`
-      CREATE TABLE IF NOT EXISTS rate_limits (
+      CREATE TABLE IF NOT EXISTS api_rate_limits (
         key TEXT PRIMARY KEY,
         count INTEGER NOT NULL,
         reset_at TIMESTAMP WITH TIME ZONE NOT NULL
       );
     `;
-    console.log('Table "rate_limits" created successfully.');
+    console.log('Table "api_rate_limits" created successfully.');
 
     console.log('Creating stripe_events table...');
     await sql`

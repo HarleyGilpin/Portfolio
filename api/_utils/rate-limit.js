@@ -15,7 +15,10 @@ let tableReady = null;
 
 function ensureTable() {
     tableReady ??= sql`
-        CREATE TABLE IF NOT EXISTS rate_limits (
+    // An older rate_limits table with a different layout (no "key" column) already
+    // exists in production, so CREATE TABLE IF NOT EXISTS skipped it and every
+    // upsert failed with 42703. A fresh name sidesteps it without touching that table.
+        CREATE TABLE IF NOT EXISTS api_rate_limits (
             key TEXT PRIMARY KEY,
             count INTEGER NOT NULL,
             reset_at TIMESTAMP WITH TIME ZONE NOT NULL
@@ -90,17 +93,17 @@ export async function checkRateLimitDb(key, { maxRequests = 10, windowMs = 60_00
 
     const resetAt = new Date(Date.now() + windowMs).toISOString();
     const { rows } = await sql`
-        INSERT INTO rate_limits (key, count, reset_at)
+        INSERT INTO api_rate_limits (key, count, reset_at)
         VALUES (${key}, 1, ${resetAt})
         ON CONFLICT (key)
         DO UPDATE SET
-            count = CASE WHEN rate_limits.reset_at <= NOW() THEN 1 ELSE rate_limits.count + 1 END,
-            reset_at = CASE WHEN rate_limits.reset_at <= NOW() THEN EXCLUDED.reset_at ELSE rate_limits.reset_at END
+            count = CASE WHEN api_rate_limits.reset_at <= NOW() THEN 1 ELSE api_rate_limits.count + 1 END,
+            reset_at = CASE WHEN api_rate_limits.reset_at <= NOW() THEN EXCLUDED.reset_at ELSE api_rate_limits.reset_at END
         RETURNING count, reset_at
     `;
 
     if (Math.random() < CLEANUP_PROBABILITY) {
-        sql`DELETE FROM rate_limits WHERE reset_at < NOW()`.catch(() => {});
+        sql`DELETE FROM api_rate_limits WHERE reset_at < NOW()`.catch(() => {});
     }
 
     const count = rows[0]?.count ?? 1;
