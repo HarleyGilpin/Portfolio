@@ -29,14 +29,14 @@ The site automates core agency operations by connecting Stripe events directly t
 - **Database**: Neon (PostgreSQL) via `@vercel/postgres`
 - **Automation**: Stripe Webhooks -> Linear GraphQL API
 - **Storage**: Vercel Blob via `@vercel/blob`
-- **Email**: EmailJS (`@emailjs/browser`)
+- **Email**: EmailJS REST API, sent from `api/contact.js` after a Cloudflare Turnstile check
 
 ## 📦 Installation & Setup
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/portfolio.git
-cd portfolio
+git clone https://github.com/HarleyGilpin/Portfolio.git
+cd Portfolio
 ```
 
 ### 2. Install dependencies
@@ -63,6 +63,11 @@ BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
 VITE_EMAILJS_SERVICE_ID=your_service_id
 VITE_EMAILJS_TEMPLATE_ID=your_template_id
 VITE_EMAILJS_PUBLIC_KEY=your_public_key
+EMAILJS_PRIVATE_KEY=your_private_key  # EmailJS > Account > API keys (server-only)
+
+# Spam protection (Cloudflare Turnstile). These are Cloudflare's always-pass test keys for local dev.
+VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 
 # Stripe (Payments)
 STRIPE_SECRET_KEY=sk_test_...
@@ -91,7 +96,9 @@ npm run dev
 ```bash
 npm run build
 ```
-This generates static HTML files in `build/client/`. To preview the build locally:
+This generates static HTML files in `build/client/`, including one page per blog post and `sitemap.xml`, both read from the `posts` table. The build needs `POSTGRES_URL` and fails without it. Posts published after a deploy still load through the SPA fallback, but they only get a pre-rendered page and a sitemap entry on the next build.
+
+To preview the build locally:
 ```bash
 npm run preview
 ```
@@ -108,7 +115,3 @@ This project is optimized for deployment on **Vercel**.
     - Add endpoint: `https://your-domain.com/api/stripe-webhook`
     - Events: `checkout.session.completed`, `customer.subscription.deleted`, `customer.subscription.updated`, `invoice.payment_failed`
 5.  Deploy!
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
