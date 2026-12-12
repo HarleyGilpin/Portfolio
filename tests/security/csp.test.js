@@ -38,4 +38,12 @@ describe('Content Security Policy (vercel.json)', () => {
         expect(cspHeader?.value).toContain('frame-src');
         expect(cspHeader?.value).toContain('https://js.stripe.com');
     });
+
+    it('allows Cloudflare Turnstile in script-src and frame-src', () => {
+        const directives = Object.fromEntries(
+            (cspHeader?.value || '').split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v])
+        );
+        expect(directives['script-src']).toContain('https://challenges.cloudflare.com');
+        expect(directives['frame-src']).toContain('https://challenges.cloudflare.com');
+    });
 });

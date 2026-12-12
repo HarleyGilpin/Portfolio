@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Shield, ShieldCheck, Lock, Search, Code, Palette, TrendingUp, Zap, Send, Loader2, ExternalLink, Award, CheckCircle2, Clock, Map } from 'lucide-react';
 import { Link } from 'react-router';
 import { motion, useInView } from 'framer-motion';
-import { toast } from 'sonner';
-import emailjs from '@emailjs/browser';
 import SEO from '../components/SEO';
+import TurnstileWidget from '../components/TurnstileWidget';
+import useContactForm from '../utils/useContactForm';
 import MatrixRain from '../components/MatrixRain';
 import ProfilePic from '../assets/profile-pic.webp';
 import ProjectGeorgeWalcott from '../assets/project-georgewalcott.png';
@@ -114,28 +114,9 @@ const Home = () => {
 
     const statsRef = useRef(null);
     const statsInView = useInView(statsRef, { once: true, margin: '-100px' });
-    const formRef = useRef();
-    const [isLoading, setIsLoading] = useState(false);
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setIsLoading(true);
-        try {
-            await emailjs.sendForm(
-                import.meta.env.VITE_EMAILJS_SERVICE_ID,
-                import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-                formRef.current,
-                import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-            );
-            toast.success('Message sent! I\'ll get back to you soon.');
-            e.target.reset();
-        } catch (error) {
-            const errorMessage = error.text || error.message || 'Unknown error';
-            toast.error(`Failed: ${errorMessage}`);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const { formRef, turnstileRef, token, setToken, isLoading, handleSubmit } = useContactForm(
+        'Message sent! I\'ll get back to you soon.'
+    );
 
     const cyberCards = [
         { icon: ShieldCheck, title: 'IT Audit & Compliance', desc: 'Expertise in conducting SOC 1 and SOC 2 audits, integrating NIST framework principles to ensure robust security and compliance.' },
@@ -544,9 +525,10 @@ const Home = () => {
                                         className="w-full bg-bg-primary border border-border-color rounded-lg p-3 focus:border-accent-primary focus:outline-none transition-colors text-text-primary placeholder:text-text-muted resize-none"
                                     />
                                 </div>
+                                <TurnstileWidget ref={turnstileRef} action="contact" onTokenChange={setToken} />
                                 <button
                                     type="submit"
-                                    disabled={isLoading}
+                                    disabled={isLoading || !token}
                                     className="w-full py-3 bg-gradient-to-r from-accent-primary to-accent-secondary rounded-lg font-bold text-white hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isLoading ? (

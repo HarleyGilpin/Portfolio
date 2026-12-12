@@ -29,7 +29,7 @@ The site automates core agency operations by connecting Stripe events directly t
 - **Database**: Neon (PostgreSQL) via `@vercel/postgres`
 - **Automation**: Stripe Webhooks -> Linear GraphQL API
 - **Storage**: Vercel Blob via `@vercel/blob`
-- **Email**: EmailJS (`@emailjs/browser`)
+- **Email**: EmailJS REST API, sent from `api/contact.js` after a Cloudflare Turnstile check
 
 ## 📦 Installation & Setup
 
@@ -63,6 +63,11 @@ BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
 VITE_EMAILJS_SERVICE_ID=your_service_id
 VITE_EMAILJS_TEMPLATE_ID=your_template_id
 VITE_EMAILJS_PUBLIC_KEY=your_public_key
+EMAILJS_PRIVATE_KEY=your_private_key  # EmailJS > Account > API keys (server-only)
+
+# Spam protection (Cloudflare Turnstile). These are Cloudflare's always-pass test keys for local dev.
+VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 
 # Stripe (Payments)
 STRIPE_SECRET_KEY=sk_test_...

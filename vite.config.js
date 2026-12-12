@@ -12,7 +12,6 @@ function ssrNoopPlugin() {
   const aliases = {
     "sonner": path.resolve(__dirname, "app/utils/sonner-noop.js"),
     "dompurify": path.resolve(__dirname, "app/utils/dompurify-noop.js"),
-    "@emailjs/browser": path.resolve(__dirname, "app/utils/emailjs-noop.js"),
     "quill": path.resolve(__dirname, "app/utils/quill-noop.js"),
     "react-quill-new": path.resolve(__dirname, "app/utils/react-quill-noop.jsx"),
     "quill-blot-formatter/dist/BlotFormatter": path.resolve(
