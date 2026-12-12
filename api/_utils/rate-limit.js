@@ -14,10 +14,10 @@ const CLEANUP_PROBABILITY = 0.01;
 let tableReady = null;
 
 function ensureTable() {
-    tableReady ??= sql`
     // An older rate_limits table with a different layout (no "key" column) already
     // exists in production, so CREATE TABLE IF NOT EXISTS skipped it and every
     // upsert failed with 42703. A fresh name sidesteps it without touching that table.
+    tableReady ??= sql`
         CREATE TABLE IF NOT EXISTS api_rate_limits (
             key TEXT PRIMARY KEY,
             count INTEGER NOT NULL,
