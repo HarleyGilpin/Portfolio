@@ -35,8 +35,8 @@ The site automates core agency operations by connecting Stripe events directly t
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/portfolio.git
-cd portfolio
+git clone https://github.com/HarleyGilpin/Portfolio.git
+cd Portfolio
 ```
 
 ### 2. Install dependencies
@@ -110,7 +110,3 @@ This project is optimized for deployment on **Vercel**.
     - Add endpoint: `https://your-domain.com/api/stripe-webhook`
     - Events: `checkout.session.completed`, `customer.subscription.deleted`, `customer.subscription.updated`, `invoice.payment_failed`
 5.  Deploy!
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
