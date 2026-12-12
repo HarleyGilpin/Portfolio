@@ -2,6 +2,7 @@ import { sql } from '@vercel/postgres';
 import { createSession, verifyPassword } from './_utils/verify-session.js';
 import { rateLimit, getClientIp } from './_utils/rate-limit.js';
 import { validateOrigin } from './_utils/csrf.js';
+import { rejectBots } from './_utils/botid.js';
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
@@ -26,6 +27,11 @@ export default async function handler(req, res) {
         if (rl.limited) {
             return res.status(429).json(rl.body);
         }
+    }
+
+    const bot = await rejectBots(req);
+    if (bot.blocked) {
+        return res.status(bot.status).json(bot.body);
     }
 
     const { password } = req.body || {};
