@@ -35,8 +35,8 @@ The site automates core agency operations by connecting Stripe events directly t
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/portfolio.git
-cd portfolio
+git clone https://github.com/HarleyGilpin/Portfolio.git
+cd Portfolio
 ```
 
 ### 2. Install dependencies
