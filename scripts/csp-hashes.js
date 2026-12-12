@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 const BUILD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../build/client');
 
 // Must stay in sync with script-src in vercel.json (minus 'unsafe-inline')
-const SCRIPT_SOURCES = ["'self'", 'https://js.stripe.com'];
+const SCRIPT_SOURCES = ["'self'", 'https://js.stripe.com', 'https://challenges.cloudflare.com'];
 
 const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
 const EXISTING_META = /<meta http-equiv="Content-Security-Policy"[^>]*>/i;

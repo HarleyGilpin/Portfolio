@@ -1,34 +1,13 @@
-import React, { useState, useRef } from 'react';
+import React from 'react';
 import { Mail, Linkedin, Send, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
-import emailjs from '@emailjs/browser';
 import SEO from '../components/SEO';
+import TurnstileWidget from '../components/TurnstileWidget';
+import useContactForm from '../utils/useContactForm';
 
 const Contact = () => {
-    const [isLoading, setIsLoading] = useState(false);
-    const form = useRef();
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setIsLoading(true);
-
-        try {
-            await emailjs.sendForm(
-                import.meta.env.VITE_EMAILJS_SERVICE_ID,
-                import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-                form.current,
-                import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-            );
-            toast.success('Message sent successfully! I will get back to you soon.');
-            e.target.reset();
-        } catch (error) {
-            console.error('EmailJS Error:', error);
-            const errorMessage = error.text || error.message || 'Unknown error';
-            toast.error(`Failed: ${errorMessage}`);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const { formRef: form, turnstileRef, token, setToken, isLoading, handleSubmit } = useContactForm(
+        'Message sent successfully! I will get back to you soon.'
+    );
 
     return (
         <div className="pt-4 pb-16 container mx-auto px-4">
@@ -97,8 +76,10 @@ const Contact = () => {
                             placeholder="Hello..."
                         ></textarea>
                     </div>
+                    <TurnstileWidget ref={turnstileRef} action="contact" onTokenChange={setToken} />
                     <button
-                        disabled={isLoading}
+                        type="submit"
+                        disabled={isLoading || !token}
                         className="w-full py-3 bg-gradient-to-r from-accent-primary to-accent-secondary rounded-lg font-bold text-white hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {isLoading ? (

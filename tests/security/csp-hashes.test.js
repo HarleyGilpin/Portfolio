@@ -14,7 +14,7 @@ describe('CSP hash injection', () => {
     it('injects a strict script-src meta before any script', () => {
         const out = injectCsp(page);
         const meta = out.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
-        expect(meta).toContain(`script-src 'self' https://js.stripe.com ${sha('window.a=1')}`);
+        expect(meta).toContain(`script-src 'self' https://js.stripe.com https://challenges.cloudflare.com ${sha('window.a=1')}`);
         expect(meta).not.toContain('unsafe-inline');
         expect(out.indexOf('http-equiv')).toBeLessThan(out.indexOf('<script'));
     });
