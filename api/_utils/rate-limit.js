@@ -144,8 +144,13 @@ export async function rateLimit(req, { maxRequests = 20, windowMs = 60_000, keyP
     let result;
     try {
         result = await checkRateLimitDb(key, { maxRequests, windowMs });
-    } catch {
-        console.error('Rate limit DB unavailable, using in-memory fallback');
+    } catch (error) {
+        // Name the Postgres error (code + message) so the log says why, not just that it failed
+        console.error(
+            'Rate limit DB unavailable, using in-memory fallback:',
+            error?.code ? `[${error.code}]` : '',
+            error?.message ?? error,
+        );
         result = checkRateLimit(key, { maxRequests, windowMs });
     }
 

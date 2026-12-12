@@ -49,3 +49,20 @@ describe('rateLimit (Postgres-backed)', () => {
         expect((await rateLimit(req, { maxRequests: 2, keyPrefix: 'fallback' })).limited).toBe(true);
     });
 });
+
+describe('rateLimit DB failure logging', () => {
+    it('logs the Postgres error code and message when falling back', async () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const dbError = Object.assign(new Error('permission denied for table rate_limits'), { code: '42501' });
+        sql.mockRejectedValue(dbError);
+
+        const result = await rateLimit({ headers: { 'x-forwarded-for': '192.0.2.77' } }, { keyPrefix: 'log' });
+
+        expect(result.limited).toBe(false);
+        expect(spy).toHaveBeenCalledWith(
+            'Rate limit DB unavailable, using in-memory fallback:',
+            '[42501]',
+            'permission denied for table rate_limits',
+        );
+    });
+});
