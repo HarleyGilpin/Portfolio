@@ -40,6 +40,22 @@ function toPost(row) {
 // driver, which holds no open connection that would keep the build alive.
 export function getAllPosts() {
     if (!postsPromise) {
+        // CI checks the build without database access. It opts in explicitly,
+        // so a production build with a missing URL still fails loudly. One
+        // sample post stands in for the table, because ssr:false needs every
+        // path of the /blog/:slug route (which has a loader) pre-rendered.
+        if (!process.env.POSTGRES_URL && !process.env.DATABASE_URL && process.env.BUILD_WITHOUT_POSTS === '1') {
+            console.warn('BUILD_WITHOUT_POSTS=1: building with one sample post instead of the database. Do not deploy this build.');
+            postsPromise = Promise.resolve([toPost({
+                id: 0,
+                slug: 'ci-sample-post',
+                title: 'CI sample post',
+                excerpt: 'Stand-in post for builds without database access.',
+                content: '<p>Stand-in post for builds without database access.</p>',
+                created_at: '2026-01-01T00:00:00.000Z',
+            })]);
+            return postsPromise;
+        }
         const sql = neon(connectionString());
         postsPromise = sql`SELECT * FROM posts ORDER BY created_at DESC`.then((rows) => rows.map(toPost));
     }
