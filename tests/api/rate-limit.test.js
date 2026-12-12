@@ -34,8 +34,8 @@ describe('rateLimit (Postgres-backed)', () => {
         sql.mockResolvedValue({ rows: [{ count: 1, reset_at: new Date() }] });
         await rateLimit({ headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' } }, { keyPrefix: 'login' });
 
-        const upsert = sql.mock.calls.find(call => call[0].join('').includes('INSERT INTO rate_limits'));
-        expect(upsert[0].join('')).toContain('rate_limits.count + 1');
+        const upsert = sql.mock.calls.find(call => call[0].join('').includes('INSERT INTO api_rate_limits'));
+        expect(upsert[0].join('')).toContain('api_rate_limits.count + 1');
         expect(upsert).toContain('login:203.0.113.9');
     });
 
@@ -47,5 +47,22 @@ describe('rateLimit (Postgres-backed)', () => {
             expect((await rateLimit(req, { maxRequests: 2, keyPrefix: 'fallback' })).limited).toBe(false);
         }
         expect((await rateLimit(req, { maxRequests: 2, keyPrefix: 'fallback' })).limited).toBe(true);
+    });
+});
+
+describe('rateLimit DB failure logging', () => {
+    it('logs the Postgres error code and message when falling back', async () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const dbError = Object.assign(new Error('permission denied for table api_rate_limits'), { code: '42501' });
+        sql.mockRejectedValue(dbError);
+
+        const result = await rateLimit({ headers: { 'x-forwarded-for': '192.0.2.77' } }, { keyPrefix: 'log' });
+
+        expect(result.limited).toBe(false);
+        expect(spy).toHaveBeenCalledWith(
+            'Rate limit DB unavailable, using in-memory fallback:',
+            '[42501]',
+            'permission denied for table api_rate_limits',
+        );
     });
 });
