@@ -63,7 +63,7 @@ describe('POST /api/create-checkout-session', () => {
         sql.mockRejectedValue(new Error('relation "orders" does not exist'));
 
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'security-review',
             tierName: 'Test',
             price: 100,
             clientName: 'Test User',

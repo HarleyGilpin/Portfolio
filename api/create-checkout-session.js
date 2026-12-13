@@ -4,26 +4,9 @@ import Stripe from 'stripe';
 import { rateLimit } from './_utils/rate-limit.js';
 import { validateOrigin } from './_utils/csrf.js';
 import { rejectBots } from './_utils/botid.js';
+import { getOffer, HOSTING_TIERS } from '../app/data/offers.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-
-// Server-side tier definitions — the single source of truth for pricing
-const TIERS = {
-    '0': { name: 'Starter Task', price: 10 },
-    '1': { name: 'Basic Boost', price: 25 },
-    '2': { name: 'Growth Pack', price: 50 },
-    '3': { name: 'Pro Build', price: 100 },
-    '4': { name: 'Advanced Strategy', price: 200 },
-    '5': { name: 'Business Accelerator', price: 250 },
-    '6': { name: 'Agency Package', price: 500 },
-    '7': { name: 'Enterprise Solution', price: 1000 },
-};
-
-const HOSTING_TIERS = {
-    'managed': { name: 'Managed Hosting', price: 29 },
-    'business': { name: 'Business Hosting', price: 60 },
-    'premium': { name: 'Premium Hosting + Care', price: 120 },
-};
 
 // Allowed origin for redirect URLs
 const ALLOWED_ORIGIN = process.env.SITE_URL || 'https://harleygilpin.com';
@@ -33,6 +16,19 @@ const MAX_EMAIL_LENGTH = 254;
 const MAX_DETAILS_LENGTH = 5000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Payment terms for the service agreement, by billing type.
+ */
+function paymentClause(offer) {
+    if (offer.billing === 'deposit') {
+        return `A deposit of $${offer.price} USD (50% of the $${offer.fromPrice} starting price) is due upfront to book the project. Provider will confirm the final fixed price in writing before work begins, and Client may cancel for a full refund of the deposit until work begins. The balance is due at launch.`;
+    }
+    if (offer.billing === 'recurring') {
+        return `$${offer.price} USD is billed monthly in advance. Client may cancel at any time via the customer portal; service continues until the end of the current billing period. No refunds for partial months.`;
+    }
+    return `Full payment of $${offer.price} USD is required upfront to commence work.`;
+}
 
 /**
  * Validate free-text checkout fields. These end up in the database, the
@@ -101,9 +97,9 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: inputError });
         }
 
-        // Server-side tier lookup — never trust client-supplied price.
-        // Own-property check so keys like "constructor" don't resolve to Object.prototype.
-        const tier = Object.hasOwn(TIERS, tierId) ? TIERS[tierId] : null;
+        // Server-side offer lookup — never trust client-supplied price.
+        // getOffer does an own-property check so keys like "constructor" don't resolve.
+        const tier = getOffer(tierId);
         if (!tier) {
             return res.status(400).json({ error: 'Invalid tier ID' });
         }
@@ -111,14 +107,18 @@ export default async function handler(req, res) {
         // Validate hosting tier if provided
         let hostingSelection = null;
         if (hostingTier && hostingTier !== 'none') {
+            if (!tier.allowHosting) {
+                return res.status(400).json({ error: 'Hosting is not available for this offer' });
+            }
             hostingSelection = Object.hasOwn(HOSTING_TIERS, hostingTier) ? HOSTING_TIERS[hostingTier] : null;
             if (!hostingSelection) {
                 return res.status(400).json({ error: 'Invalid hosting tier' });
             }
         }
 
-        // Use server-side prices
+        // Use server-side prices. For deposit offers `price` is the deposit.
         const price = tier.price;
+        const isRecurring = tier.billing === 'recurring';
         const tierName = tier.name;
         const hostingName = hostingSelection?.name || null;
         const hostingPrice = hostingSelection?.price || 0;
@@ -134,7 +134,7 @@ This Agreement is made on ${currentDate} between Harley Gilpin ("Provider") and 
 Provider agrees to deliver the digital services described in the "${tierName}" package. Services are performed as an independent contractor.
 
 2. PAYMENT
-Full payment of $${price} USD is required upfront to commence work.
+${paymentClause(tier)}
 
 3. INTELLECTUAL PROPERTY
 Upon full payment, Client shall own all rights, title, and interest in the final deliverables created specifically for Client. Provider retains ownership of pre-existing materials and methodologies.
@@ -187,23 +187,23 @@ This Agreement is governed by the laws of the Provider's principal place of busi
         const orderId = rows[0].id;
 
         // Build line items array
-        const lineItems = [];
+        const lineItems = [{
+            price_data: {
+                currency: 'usd',
+                product_data: {
+                    name: tier.billing === 'deposit' ? `${tierName} (50% deposit)` : tierName,
+                    description: isRecurring
+                        ? `Monthly ${tierName} for ${clientName}`
+                        : `Project execution for ${clientName}`,
+                },
+                unit_amount: price * 100,
+                ...(isRecurring ? { recurring: { interval: 'month' } } : {}),
+            },
+            quantity: 1,
+        }];
 
         if (hostingSelection) {
-            // One-time service fee
-            lineItems.push({
-                price_data: {
-                    currency: 'usd',
-                    product_data: {
-                        name: tierName,
-                        description: `Project execution for ${clientName}`,
-                    },
-                    unit_amount: price * 100,
-                },
-                quantity: 1,
-            });
-
-            // Monthly hosting subscription
+            // Monthly hosting subscription alongside the one-time fee
             lineItems.push({
                 price_data: {
                     currency: 'usd',
@@ -216,40 +216,34 @@ This Agreement is governed by the laws of the Provider's principal place of busi
                 },
                 quantity: 1,
             });
-        } else {
-            // No hosting - simple one-time payment
-            lineItems.push({
-                price_data: {
-                    currency: 'usd',
-                    product_data: {
-                        name: tierName,
-                        description: `Project execution for ${clientName}`,
-                    },
-                    unit_amount: price * 100,
-                },
-                quantity: 1,
-            });
         }
+
+        const isSubscription = isRecurring || Boolean(hostingSelection);
+        // The webhook reads hostingTier from subscription metadata to describe
+        // cancellations, so a care plan reports its own offer id there.
+        const subscriptionLabel = hostingSelection ? hostingTier : (isRecurring ? tierId : 'none');
 
         // Create Stripe Checkout Session with hardcoded origin
         const sessionConfig = {
             payment_method_types: ['card'],
             line_items: lineItems,
-            mode: hostingSelection ? 'subscription' : 'payment',
+            mode: isSubscription ? 'subscription' : 'payment',
             success_url: `${ALLOWED_ORIGIN}/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${ALLOWED_ORIGIN}/checkout?tier=${tierId}`,
             customer_email: clientEmail,
             metadata: {
                 orderId: orderId.toString(),
-                hostingTier: hostingTier || 'none'
+                offer: tierId,
+                hostingTier: subscriptionLabel
             },
         };
 
-        if (hostingSelection) {
+        if (isSubscription) {
             sessionConfig.subscription_data = {
                 metadata: {
                     orderId: orderId.toString(),
-                    hostingTier: hostingTier
+                    offer: tierId,
+                    hostingTier: subscriptionLabel
                 }
             };
         }
