@@ -316,7 +316,7 @@ const Home = () => {
                         <StatCard icon={Clock} value={15} suffix="+" label="Years Building for the Web" isVisible={statsInView} />
                         <StatCard icon={Award} value={20} suffix="+" label="Production Sites Shipped" isVisible={statsInView} />
                         <StatCard icon={CheckCircle2} value={4} suffix="+" label="Years of SOC 1 / SOC 2 Audit" isVisible={statsInView} />
-                        <StatCard icon={Shield} value={15000} suffix="+" label="Intrusion Attempts Blocked in a Year" isVisible={statsInView} />
+                        <StatCard icon={Zap} value={2000} suffix="+" label="Audit Hours Automated" isVisible={statsInView} />
                     </div>
                 </div>
             </section>
