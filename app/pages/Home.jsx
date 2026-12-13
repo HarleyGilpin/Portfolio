@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Shield, ShieldCheck, Lock, Search, Code, Palette, TrendingUp, Zap, Send, Loader2, ExternalLink, Award, CheckCircle2, Clock, Map } from 'lucide-react';
+import { ArrowRight, Shield, ShieldCheck, Lock, Search, Code, Palette, TrendingUp, Zap, Send, Loader2, ExternalLink, Award, CheckCircle2, Clock } from 'lucide-react';
 import { Link } from 'react-router';
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import SEO from '../components/SEO';
 import TurnstileWidget from '../components/TurnstileWidget';
 import useContactForm from '../utils/useContactForm';
@@ -39,29 +39,34 @@ const useTypingEffect = (words, typingSpeed = 100, deletingSpeed = 60, pauseTime
     return text;
 };
 
-/* ─── Animated Counter Hook ─── */
+/* ─── Animated Counter Hook ───
+   Starts at the real value so the prerendered HTML (and anyone with
+   reduced motion) sees the true number. Once the stats scroll into view,
+   it counts up from 0 as a flourish on top. */
 const useCounter = (target, duration = 2000, isVisible = false) => {
-    const [count, setCount] = useState(0);
+    const [count, setCount] = useState(target);
     const hasAnimated = useRef(false);
+    const reduceMotion = useReducedMotion();
 
     useEffect(() => {
-        if (!isVisible || hasAnimated.current) return;
+        if (!isVisible || hasAnimated.current || reduceMotion) return;
         hasAnimated.current = true;
 
-        let start = 0;
-        const increment = target / (duration / 16);
-        const timer = setInterval(() => {
-            start += increment;
-            if (start >= target) {
-                setCount(target);
-                clearInterval(timer);
-            } else {
-                setCount(Math.floor(start));
-            }
-        }, 16);
+        let frame;
+        const start = performance.now();
+        const tick = (now) => {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            setCount(Math.round(target * eased));
+            if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
 
-        return () => clearInterval(timer);
-    }, [isVisible, target, duration]);
+        return () => {
+            cancelAnimationFrame(frame);
+            hasAnimated.current = false;
+        };
+    }, [isVisible, target, duration, reduceMotion]);
 
     return count;
 };
@@ -82,8 +87,11 @@ const StatCard = ({ icon: Icon, value, suffix, label, isVisible }) => {
                     <Icon size={32} className="text-accent-primary drop-shadow-[0_0_8px_rgba(0,242,255,0.5)]" />
                 </div>
             )}
-            <div className="text-4xl md:text-5xl font-bold font-space-grotesk text-accent-primary mb-2">
-                {count}{suffix}
+            <div
+                className="text-4xl md:text-5xl font-bold font-space-grotesk text-accent-primary mb-2"
+                aria-label={`${value.toLocaleString('en-US')}${suffix}`}
+            >
+                <span aria-hidden="true">{count.toLocaleString('en-US')}{suffix}</span>
             </div>
             <div className="text-text-secondary text-sm uppercase tracking-wider">{label}</div>
         </motion.div>
@@ -305,10 +313,10 @@ const Home = () => {
             <section ref={statsRef} className="py-16 md:py-20">
                 <div className="container mx-auto px-4">
                     <div className="glass-panel p-10 md:p-14 grid grid-cols-2 md:grid-cols-4 gap-8 bg-gradient-to-r from-accent-primary/[0.04] to-accent-secondary/[0.04]">
-                        <StatCard icon={Clock} value={10} suffix="+" label="Years Experience" isVisible={statsInView} />
-                        <StatCard icon={Award} value={50} suffix="+" label="Projects Delivered" isVisible={statsInView} />
-                        <StatCard icon={CheckCircle2} value={100} suffix="%" label="Client Satisfaction" isVisible={statsInView} />
-                        <StatCard icon={Map} value={360} suffix="°" label="Digital Expertise" isVisible={statsInView} />
+                        <StatCard icon={Clock} value={15} suffix="+" label="Years Building for the Web" isVisible={statsInView} />
+                        <StatCard icon={Award} value={20} suffix="+" label="Production Sites Shipped" isVisible={statsInView} />
+                        <StatCard icon={CheckCircle2} value={4} suffix="+" label="Years of SOC 1 / SOC 2 Audit" isVisible={statsInView} />
+                        <StatCard icon={Shield} value={15000} suffix="+" label="Intrusion Attempts Blocked in a Year" isVisible={statsInView} />
                     </div>
                 </div>
             </section>
