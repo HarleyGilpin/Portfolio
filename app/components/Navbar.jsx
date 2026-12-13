@@ -11,6 +11,7 @@ const Navbar = () => {
         { name: 'About', path: '/about' },
         { name: 'Services', path: '/services' },
         { name: 'Projects', path: '/projects' },
+        { name: 'Case Studies', path: '/case-studies' },
         { name: 'Blog', path: '/blog' },
         { name: 'FAQ', path: '/faq' },
         { name: 'Resume', path: '/resume' },
@@ -32,12 +33,12 @@ const Navbar = () => {
                     </Link>
 
                     {/* Desktop Menu */}
-                    <div className="hidden md:flex items-center gap-8">
+                    <div className="hidden lg:flex items-center gap-8">
                         {navLinks.map((link) => (
                             <Link
                                 key={link.name}
                                 to={link.path}
-                                className={`text-sm font-medium transition-colors hover:text-accent-primary ${isActive(link.path) ? 'text-accent-primary' : 'text-text-secondary'
+                                className={`text-sm font-medium whitespace-nowrap transition-colors hover:text-accent-primary ${isActive(link.path) ? 'text-accent-primary' : 'text-text-secondary'
                                     }`}
                             >
                                 {link.name}
@@ -47,7 +48,7 @@ const Navbar = () => {
 
                     {/* Mobile Menu Button */}
                     <button
-                        className="md:hidden text-text-primary"
+                        className="lg:hidden text-text-primary"
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         {isOpen ? <X /> : <Menu />}
@@ -57,7 +58,7 @@ const Navbar = () => {
 
             {/* Mobile Menu */}
             {isOpen && (
-                <div className="md:hidden absolute top-16 left-0 w-full bg-bg-secondary border-b border-white/5">
+                <div className="lg:hidden absolute top-16 left-0 w-full bg-bg-secondary border-b border-white/5">
                     <div className="flex flex-col p-4 gap-4">
                         {navLinks.map((link) => (
                             <Link

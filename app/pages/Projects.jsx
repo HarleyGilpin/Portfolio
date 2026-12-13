@@ -1,6 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router';
 import SEO from '../components/SEO';
-import { ExternalLink, Github } from 'lucide-react';
+import { ExternalLink, Github, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import ProjectGeorgeWalcott from '../assets/project-georgewalcott.png';
 import ProjectAllDirt from '../assets/project-alldirt.png';
@@ -58,7 +59,12 @@ const Projects = () => {
                 description="Explore my portfolio of web development and game development projects, including client websites and open source work."
                 keywords="Portfolio, Projects, Web Development, React Projects, Open Source, Client Work"
             />
-            <h1 className="text-4xl font-bold mb-8"><span className="text-gradient">Featured Projects</span></h1>
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+                <h1 className="text-4xl font-bold"><span className="text-gradient">Featured Projects</span></h1>
+                <Link to="/case-studies" className="flex items-center gap-2 text-sm text-accent-primary hover:text-text-primary transition-colors">
+                    Read the case studies <ArrowRight size={16} />
+                </Link>
+            </div>
 
             {/* Filter Buttons */}
             <div className="flex gap-4 mb-12 overflow-x-auto pb-2">
