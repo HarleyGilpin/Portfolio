@@ -8,6 +8,7 @@ export const STATIC_PAGES = [
     '/about',
     '/services',
     '/projects',
+    '/case-studies',
     '/resume',
     '/contact',
     '/blog',
