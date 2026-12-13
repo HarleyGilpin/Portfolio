@@ -106,10 +106,10 @@ const FadeInSection = ({ children, className = '', delay = 0 }) => (
 /* ─── Main Home Page ─── */
 const Home = () => {
     const typedRole = useTypingEffect([
-        'IT Auditor',
-        'Software Engineer',
-        'Cybersecurity Specialist',
-        'Full Stack Developer',
+        'secure websites',
+        'private AI assistants',
+        'compliance automation',
+        'client portals',
     ]);
 
     const statsRef = useRef(null);
@@ -119,10 +119,10 @@ const Home = () => {
     );
 
     const cyberCards = [
-        { icon: ShieldCheck, title: 'IT Audit & Compliance', desc: 'Expertise in conducting SOC 1 and SOC 2 audits, integrating NIST framework principles to ensure robust security and compliance.' },
-        { icon: Lock, title: 'Security Architecture', desc: 'Designing secure systems from the ground up with defense-in-depth strategies and zero-trust principles.' },
-        { icon: Search, title: 'Vulnerability Assessment', desc: 'Identifying weaknesses in your infrastructure before attackers do, with actionable remediation plans.' },
-        { icon: Shield, title: 'CISA Certified', desc: 'Professional IT Auditor with ISACA certification, bringing a security and compliance-first mindset to every project.' },
+        { icon: ShieldCheck, title: 'IT Audit & Compliance', desc: 'Four years testing SOC 1 and SOC 2 controls at Armanino: access reviews, change management, and the evidence an auditor will ask you for.' },
+        { icon: Lock, title: 'Hardened Builds', desc: 'TLS, Content Security Policy, and input validation on every site I ship, plus a firewall that blocked 15,000+ intrusion attempts across client sites in one year.' },
+        { icon: Search, title: 'AI Readiness & Risk Review', desc: 'Before your business documents go into ChatGPT, Copilot, or a custom assistant, I check what the tool can reach, who sees its output, and what your contracts allow.' },
+        { icon: Shield, title: 'CISA Certified', desc: 'Certified by ISACA in March 2026. Every project gets an auditor\'s checklist, from who holds admin access to whether your backups actually restore.' },
     ];
 
     const services = [
@@ -135,9 +135,9 @@ const Home = () => {
     return (
         <div className="min-h-screen overflow-hidden -mt-24">
             <SEO
-                title="Future of Web Experiences"
-                description="Harley Gilpin is an IT Auditor and Software Engineer specializing in building secure, futuristic, and high-performance web applications."
-                keywords="IT Auditor, Software Engineer, Cybersecurity, CISA, Web Developer, React, Portfolio, Security, Full Stack"
+                title="Web Developer & CISA-Certified IT Auditor"
+                description="Harley Gilpin builds secure websites and AI automation for small businesses, drawing on 15 years of web development and hands-on SOC 1 and SOC 2 audit work as a CISA-certified IT auditor."
+                keywords="web developer, CISA, IT auditor, small business website, website security review, secure AI integration, AI risk review, compliance automation, SOC 2, Eugene Oregon"
             />
 
             {/* ═══════════════════════════════════════════
@@ -169,18 +169,20 @@ const Home = () => {
                             </motion.p>
 
                             <h1 className="text-5xl md:text-7xl font-bold mb-4 leading-tight">
-                                Building the <span className="text-gradient">Future</span>
-                                <br />of Web Experiences
+                                Web developer.
+                                <br /><span className="text-gradient">CISA-certified auditor.</span>
                             </h1>
 
-                            <div className="text-2xl md:text-3xl font-space-grotesk font-semibold text-text-secondary mb-8 h-10">
-                                <span className="text-accent-primary">{typedRole}</span>
+                            <div className="text-xl md:text-2xl lg:text-3xl font-space-grotesk font-semibold text-text-secondary mb-8 min-h-10">
+                                I build <span className="text-accent-primary">{typedRole}</span>
                                 <span className="typing-cursor">|</span>
                             </div>
 
                             <p className="text-lg text-text-secondary mb-10 max-w-xl mx-auto md:mx-0">
-                                Crafting secure, futuristic digital solutions at the intersection of
-                                cybersecurity, software engineering, and digital marketing.
+                                I've built websites for small businesses since 2011, and I spend my
+                                days testing security controls as an IT auditor. When I build your site
+                                or connect your business data to an AI tool, access control and data
+                                handling are designed in from the first commit.
                             </p>
 
                             <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
@@ -235,7 +237,7 @@ const Home = () => {
                                     transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
                                 >
                                     <Code size={18} className="text-accent-secondary" />
-                                    <span className="font-medium">Full Stack Dev</span>
+                                    <span className="font-medium">Web Developer</span>
                                 </motion.div>
                             </div>
                         </motion.div>
@@ -267,13 +269,13 @@ const Home = () => {
                             whileInView={{ opacity: 1 }}
                             viewport={{ once: true }}
                         >
-                            &gt; Security First
+                            &gt; Why an Auditor
                         </motion.p>
                         <h2 className="text-3xl md:text-5xl font-bold mb-4">
-                            Cybersecurity <span className="text-gradient">Expertise</span>
+                            Security <span className="text-gradient">Built In</span>
                         </h2>
                         <p className="text-text-secondary max-w-2xl mx-auto text-lg">
-                            Protecting digital assets with a security-first mindset, backed by industry certifications and hands-on experience.
+                            Most developers think about security after launch. I test security controls for a living, and I hold my own builds to the same standard.
                         </p>
                     </div>
 
@@ -481,11 +483,11 @@ const Home = () => {
                             {/* Left — Copy */}
                             <div className="flex flex-col justify-center">
                                 <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                                    Let's <span className="text-gradient">Secure</span> Your Digital Future
+                                    Let's Build Something <span className="text-gradient">Secure</span>
                                 </h2>
                                 <p className="text-text-secondary mb-6 leading-relaxed">
-                                    Ready to build something exceptional? Whether you need a secure web application,
-                                    cybersecurity consultation, or a complete digital overhaul — I'm here to help.
+                                    Need a new site, a second opinion on the one you have, or an AI workflow
+                                    that won't leak client data? Tell me what you're working on and I'll get back to you.
                                 </p>
                                 <div className="flex flex-wrap gap-3">
                                     {['Free Consultation', 'Fast Response', 'No Commitment'].map((tag) => (
