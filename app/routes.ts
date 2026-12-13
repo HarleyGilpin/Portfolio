@@ -7,6 +7,7 @@ export default [
         route("about", "./pages/About.jsx"),
         route("services", "./pages/Services.jsx"),
         route("projects", "./pages/Projects.jsx"),
+        route("case-studies", "./pages/CaseStudies.jsx"),
         route("resume", "./pages/Resume.jsx"),
         route("contact", "./pages/Contact.jsx"),
         route("blog", "./pages/Blog.jsx"),
