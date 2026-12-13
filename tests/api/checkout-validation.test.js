@@ -72,7 +72,7 @@ describe('Checkout Input Validation', () => {
 
     it('rejects invalid hosting tier IDs', async () => {
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'site-build',
             clientName: 'Test',
             clientEmail: 'test@example.com',
             hostingTier: 'nonexistent',
@@ -83,9 +83,9 @@ describe('Checkout Input Validation', () => {
     });
 
     it('uses server-side pricing (ignores client-supplied price)', async () => {
-        // Tier 0 = $10 server-side. Client tries to send price: 1
+        // site-build deposit is $1,250 server-side. Client tries to send price: 1
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'site-build',
             clientName: 'Test',
             clientEmail: 'test@example.com',
             price: 1, // This should be ignored
@@ -93,7 +93,7 @@ describe('Checkout Input Validation', () => {
         await handler(req, res);
         // If it gets to Stripe (200), the SQL call should have the correct price
         if (res.statusCode === 200) {
-            // Check that the SQL insert used price=10 (tier 0), not price=1
+            // Check that the SQL insert used the server-side deposit, not price=1
             const insertCall = sql.mock.calls.find(call =>
                 call[0]?.some?.(s => typeof s === 'string' && s.includes('INSERT INTO orders'))
             );
@@ -103,7 +103,7 @@ describe('Checkout Input Validation', () => {
 
     it('accepts valid checkout with valid tier', async () => {
         const { req, res } = createMockReqRes('POST', {
-            tierId: '3',
+            tierId: 'security-review',
             clientName: 'Valid Client',
             clientEmail: 'valid@example.com',
             projectDetails: 'A valid project',
@@ -130,7 +130,7 @@ describe('Checkout Input Validation', () => {
 
     it('rejects prototype keys as hosting tiers', async () => {
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'site-build',
             clientName: 'Test',
             clientEmail: 'test@example.com',
             hostingTier: 'constructor',
@@ -150,7 +150,7 @@ describe('Checkout Input Validation', () => {
         [{ deadline: '2000-01-01' }, 'Invalid deadline'],
     ])('rejects malformed input %j', async (override, error) => {
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'site-build',
             clientName: 'Test',
             clientEmail: 'test@example.com',
             ...override,
@@ -164,7 +164,7 @@ describe('Checkout Input Validation', () => {
     it('accepts a future deadline', async () => {
         const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         const { req, res } = createMockReqRes('POST', {
-            tierId: '0',
+            tierId: 'site-build',
             clientName: 'Test',
             clientEmail: 'test@example.com',
             deadline: future,

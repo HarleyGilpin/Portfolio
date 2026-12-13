@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router';
+import { useSearchParams, Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { FaLock, FaCreditCard, FaArrowRight, FaServer, FaRocket, FaCrown, FaCheckCircle, FaInfoCircle } from 'react-icons/fa';
 import { toast } from 'sonner';
 import Modal from '../components/Modal';
+import { getOffer, formatUsd } from '../data/offers';
 
 // Hosting tiers configuration
 const hostingTiers = [
@@ -77,19 +78,8 @@ const Checkout = () => {
 
     const tierId = searchParams.get('tier');
 
-    // Tier Data
-    const tiers = {
-        '0': { name: 'Starter Task', price: 10 },
-        '1': { name: 'Basic Boost', price: 25 },
-        '2': { name: 'Growth Pack', price: 50 },
-        '3': { name: 'Pro Build', price: 100 },
-        '4': { name: 'Advanced Strategy', price: 200 },
-        '5': { name: 'Business Accelerator', price: 250 },
-        '6': { name: 'Agency Package', price: 500 },
-        '7': { name: 'Enterprise Solution', price: 1000 },
-    };
-
-    const selectedTier = tiers[tierId] || tiers['0']; // Fallback to avoid crash
+    const selectedTier = getOffer(tierId);
+    const billing = selectedTier?.billing;
 
     const [formData, setFormData] = useState({
         clientName: '',
@@ -144,8 +134,6 @@ const Checkout = () => {
                     ...formData,
                     // Format date as string if it exists
                     deadline: formData.deadline ? formData.deadline.toISOString().split('T')[0] : '',
-                    tierName: selectedTier.name,
-                    price: selectedTier.price,
                     tierId: tierId,
                     hostingTier: hostingSelection?.id || null,
                     hostingName: hostingSelection?.name || null,
@@ -160,7 +148,7 @@ const Checkout = () => {
             }
 
             if (data.url) {
-                window.location.href = data.url;
+                window.location.assign(data.url);
             } else {
                 throw new Error('No checkout URL received');
             }
@@ -173,7 +161,33 @@ const Checkout = () => {
         }
     };
 
-    if (!selectedTier) return null;
+    if (!selectedTier) {
+        return (
+            <div className="pt-32 pb-20 min-h-screen bg-background text-text-primary px-4 text-center">
+                <SEO title="Checkout" description="Secure checkout." />
+                <h1 className="text-3xl font-bold mb-4">Pick a service to continue</h1>
+                <p className="text-text-muted mb-8">That package isn't offered any more, or the link is incomplete.</p>
+                <Link to="/services#offers" className="inline-block bg-accent-primary text-background font-bold py-3 px-8 rounded-lg">
+                    See current services
+                </Link>
+            </div>
+        );
+    }
+
+    const hostingPlan = selectedHosting ? hostingTiers.find(h => h.id === selectedHosting) : null;
+    const todayTotal = selectedTier.price + (hostingPlan?.price || 0);
+    const serviceLine = {
+        one_time: 'Service (one-time)',
+        deposit: 'Deposit (50%)',
+        recurring: 'First month',
+    }[billing];
+    // Only deposit offers have fromPrice, so build the note for the current billing type alone.
+    let serviceNote = `One-time fixed price. Turnaround: ${selectedTier.timeline}.`;
+    if (billing === 'deposit') {
+        serviceNote = `Starts from ${formatUsd(selectedTier.fromPrice)}. You pay a 50% deposit today; I confirm the final fixed price in writing before work begins, and the balance is due at launch.`;
+    } else if (billing === 'recurring') {
+        serviceNote = 'Billed monthly. Cancel anytime from the client portal.';
+    }
 
     return (
         <div className="pt-24 pb-20 min-h-screen bg-background text-text-primary px-4">
@@ -244,6 +258,7 @@ const Checkout = () => {
                             </div>
 
                             {/* Hosting Add-on Selector */}
+                            {selectedTier.allowHosting && (
                             <div className="border border-border-color rounded-xl p-4 bg-card-bg/50">
                                 <h3 className="text-lg font-bold mb-2 flex items-center gap-2">
                                     <FaServer className="text-accent-primary" />
@@ -322,6 +337,7 @@ const Checkout = () => {
                                     })}
                                 </div>
                             </div>
+                            )}
 
                             <div className="flex items-start gap-3 mb-6">
                                 <input
@@ -365,15 +381,15 @@ const Checkout = () => {
                             <div className="border-b border-border-color pb-4 mb-4">
                                 <div className="flex justify-between items-start mb-2">
                                     <span className="font-semibold text-lg">{selectedTier.name}</span>
-                                    <span className="font-bold text-xl text-accent-primary">${selectedTier.price}</span>
+                                    <span className="font-bold text-xl text-accent-primary">
+                                        {formatUsd(selectedTier.price)}{billing === 'recurring' ? '/mo' : ''}
+                                    </span>
                                 </div>
-                                <p className="text-text-muted text-sm">One-time payment for digital services.</p>
+                                <p className="text-text-muted text-sm">{serviceNote}</p>
                             </div>
 
                             {/* Hosting Add-on (if selected) */}
-                            {selectedHosting && (() => {
-                                const hostingPlan = hostingTiers.find(h => h.id === selectedHosting);
-                                return hostingPlan ? (
+                            {hostingPlan && (
                                     <div className="border-b border-border-color pb-4 mb-4">
                                         <div className="flex justify-between items-start mb-2">
                                             <div>
@@ -384,35 +400,37 @@ const Checkout = () => {
                                         </div>
                                         <p className="text-text-muted text-sm">Recurring monthly hosting subscription.</p>
                                     </div>
-                                ) : null;
-                            })()}
+                            )}
 
                             {/* Price Breakdown */}
                             <div className="space-y-3">
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-text-secondary">Service (one-time)</span>
-                                    <span>${selectedTier.price}.00</span>
+                                    <span className="text-text-secondary">{serviceLine}</span>
+                                    <span>{formatUsd(selectedTier.price)}.00</span>
                                 </div>
-                                {selectedHosting && (() => {
-                                    const hostingPlan = hostingTiers.find(h => h.id === selectedHosting);
-                                    return hostingPlan ? (
+                                {hostingPlan && (
                                         <div className="flex justify-between text-sm">
                                             <span className="text-text-secondary">Hosting (1st month)</span>
                                             <span>${hostingPlan.price}.00</span>
                                         </div>
-                                    ) : null;
-                                })()}
+                                )}
                                 <div className="border-t border-border-color pt-3">
                                     <div className="flex justify-between font-bold text-lg">
                                         <span>Today's Total</span>
                                         <span className="text-accent-primary">
-                                            ${selectedTier.price + (selectedHosting ? hostingTiers.find(h => h.id === selectedHosting)?.price || 0 : 0)}.00
+                                            {formatUsd(todayTotal)}.00
                                         </span>
                                     </div>
-                                    {selectedHosting && (
+                                    {(hostingPlan || billing === 'recurring') && (
                                         <div className="flex justify-between text-sm text-text-muted mt-2">
                                             <span>Then monthly</span>
-                                            <span>${hostingTiers.find(h => h.id === selectedHosting)?.price}.00/mo</span>
+                                            <span>{formatUsd(hostingPlan ? hostingPlan.price : selectedTier.price)}.00/mo</span>
+                                        </div>
+                                    )}
+                                    {billing === 'deposit' && (
+                                        <div className="flex justify-between text-sm text-text-muted mt-2">
+                                            <span>Balance due at launch</span>
+                                            <span>from {formatUsd(selectedTier.fromPrice - selectedTier.price)}.00</span>
                                         </div>
                                     )}
                                 </div>
@@ -443,7 +461,11 @@ const Checkout = () => {
             >
                 <div className="space-y-4 text-sm">
                     <p><strong>1. Services</strong><br />Provider agrees to deliver the digital services described in the selected package. Services are performed as an independent contractor.</p>
-                    <p><strong>2. Payment</strong><br />Full payment is required upfront to commence work. All prices are in USD.</p>
+                    <p><strong>2. Payment</strong><br />
+                        {billing === 'deposit' && `A 50% deposit of ${formatUsd(selectedTier.price)} is due upfront to book the project. Provider will confirm the final fixed price in writing before work begins, and Client may cancel for a full refund of the deposit until work begins. The balance is due at launch.`}
+                        {billing === 'recurring' && `${formatUsd(selectedTier.price)} is billed monthly in advance. Client may cancel at any time via the customer portal; service continues until the end of the current billing period. No refunds for partial months.`}
+                        {billing === 'one_time' && 'Full payment is required upfront to commence work.'}
+                        {' '}All prices are in USD.</p>
                     <p><strong>3. Intellectual Property</strong><br />Upon full payment, Client shall own all rights, title, and interest in the final deliverables created specifically for Client. Provider retains ownership of pre-existing materials and methodologies.</p>
                     <p><strong>4. Confidentiality</strong><br />
                         <em>(a) Definition:</em> "Confidential Information" includes business plans, technical data, trade secrets, customer lists, credentials, and proprietary methodologies.<br />
